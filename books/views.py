@@ -13,6 +13,8 @@ from .serializers import (
 )
 
 User = get_user_model()
+from channels.layers import get_channel_layer
+from asgiref.sync import async_to_sync
 
 def send_socket_notification(message):
     channel_layer = get_channel_layer()
@@ -22,7 +24,10 @@ def send_socket_notification(message):
     )
 
 class BookListCreateAPIView(APIView):
-   
+    """
+    Class-based view for listing and creating books
+    """
+    permission_classes = [permissions.AllowAny]  
     
     def get(self, request):
       
@@ -40,7 +45,7 @@ class BookListCreateAPIView(APIView):
 
 
 class BookDetailAPIView(APIView):
-   
+    permission_classes = [permissions.AllowAny]
     
     def get_object(self, pk):
        
@@ -186,7 +191,10 @@ class BorrowBookView(APIView):
         success, message = book.borrow(request.user)
         
         if success:
-            send_socket_notification(f"Book '{book.title}' borrowed by {request.user.username}") 
+            try:
+                send_socket_notification(f"Book '{book.title}' borrowed by {request.user.username}")
+            except Exception as e:
+                print(f"Notification error: {e}") 
             return Response({
                 'success': True,
                 'message': message,
@@ -224,7 +232,10 @@ class ReturnBookView(APIView):
         success, message = book.return_book(request.user)
         
         if success:
-            send_socket_notification(f"Book '{book.title}' returned by {request.user.username}") 
+            try:
+                send_socket_notification(f"Book '{book.title}' returned by {request.user.username}") 
+            except Exception as e:
+                print(f"Notification error: {e}") 
             return Response({
                 'success': True,
                 'message': message,

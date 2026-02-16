@@ -64,8 +64,8 @@ class BookSerializer(serializers.ModelSerializer):
     
     def validate_price(self, value):
       
-        if value > 1000:
-            raise serializers.ValidationError("Price seems too high. Please verify.")
+        if value < 0:
+            raise serializers.ValidationError("Price cannot be negative.")
         return value
     
     def validate(self, data):
