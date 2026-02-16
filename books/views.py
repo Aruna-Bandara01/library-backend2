@@ -1,9 +1,9 @@
 from rest_framework import generics, permissions, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.authtoken.models import Token
-from django.contrib.auth import authenticate
-from django.contrib.auth.models import User
+from django.contrib.auth import authenticate, get_user_model
+
+User = get_user_model()
 from .models import Book, BookBorrow
 from .serializers import (
     UserRegisterSerializer, BorrowSerializer, 
@@ -92,62 +92,43 @@ class RegisterView(generics.CreateAPIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         
-        token = Token.objects.get(user=user)
+        from rest_framework_simplejwt.tokens import RefreshToken
+        refresh = RefreshToken.for_user(user)
         
         return Response({
             'success': True,
             'message': 'User registered successfully',
             'user': {
                 'id': user.id,
-                'username': user.username,
+                'nic': user.nic,
                 'email': user.email
             },
-            'token': token.key
+            'refresh': str(refresh),
+            'access': str(refresh.access_token),
         }, status=status.HTTP_201_CREATED)
 
-class LoginView(APIView):
-    """User Login"""
-    permission_classes = [permissions.AllowAny]
-    
-    def post(self, request):
-        username = request.data.get('username')
-        password = request.data.get('password')
-        
-        if not username or not password:
-            return Response({
-                'error': 'Please provide both username and password'
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        user = authenticate(username=username, password=password)
-        
-        if not user:
-            return Response({
-                'error': 'Invalid credentials'
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        token, created = Token.objects.get_or_create(user=user)
-        
-        return Response({
-            'success': True,
-            'message': 'Login successful',
-            'user': {
-                'id': user.id,
-                'username': user.username,
-                'email': user.email
-            },
-            'token': token.key
-        })
+from rest_framework_simplejwt.views import TokenObtainPairView
+from .serializers import CustomTokenObtainPairSerializer
+
+class CustomTokenObtainPairView(TokenObtainPairView):
+    """Custom Login View to return user data"""
+    serializer_class = CustomTokenObtainPairSerializer
 
 class LogoutView(APIView):
-    """User Logout"""
+    """User Logout with Blacklisting"""
     permission_classes = [permissions.IsAuthenticated]
-    
+
     def post(self, request):
-        request.user.auth_token.delete()
-        return Response({
-            'success': True,
-            'message': 'Logged out successfully'
-        })
+        try:
+            from rest_framework_simplejwt.tokens import RefreshToken
+            refresh_token = request.data["refresh"]
+            token = RefreshToken(refresh_token)
+            token.blacklist()
+            return Response(status=status.HTTP_205_RESET_CONTENT)
+        except Exception as e:
+            return Response(status=status.HTTP_400_BAD_REQUEST)
+
+
 
 # ============ BOOK BORROW VIEWS ============
 

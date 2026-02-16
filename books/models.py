@@ -1,5 +1,16 @@
 from django.db import models
-from django.contrib.auth.models import User 
+from django.contrib.auth.models import AbstractUser
+from django.conf import settings
+
+class User(AbstractUser):
+    nic = models.CharField(max_length=20, unique=True)
+    username = models.CharField(max_length=150, blank=True, null=True, unique=False) # Make username optional/secondary
+
+    USERNAME_FIELD = 'nic'
+    REQUIRED_FIELDS = ['username'] # 'email' is usually required by AbstractUser, but we can keep username here if needed for createsuperuser
+
+    def __str__(self):
+        return self.nic 
 
 # Create your models here.
 class Book(models.Model):
@@ -62,7 +73,7 @@ class Book(models.Model):
 
 class BookBorrow(models.Model):
     """Simple book borrowing tracking"""
-    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     book = models.ForeignKey('Book', on_delete=models.CASCADE)
     borrowed_date = models.DateTimeField(auto_now_add=True)
     returned = models.BooleanField(default=False)

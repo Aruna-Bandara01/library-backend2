@@ -1,7 +1,26 @@
 from rest_framework import serializers
 from .models import Book,BookBorrow
-from django.contrib.auth.models import User
-from rest_framework.authtoken.models import Token
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
+
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+
+class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
+    def validate(self, attrs):
+        data = super().validate(attrs)
+        
+        # Add extra responses to the login response
+        data['success'] = True
+        data['message'] = 'Login successful'
+        data['user'] = {
+            'id': self.user.id,
+            'nic': self.user.nic,
+            'email': self.user.email,
+            'first_name': self.user.first_name,
+            'last_name': self.user.last_name
+        }
+        return data
 
 class BookSerializer(serializers.ModelSerializer):
     """
@@ -99,7 +118,12 @@ class UserRegisterSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['username', 'email', 'password', 'password2', 'first_name', 'last_name']
+        fields = ['nic', 'email', 'password', 'password2', 'first_name', 'last_name']
+        extra_kwargs = {
+            'email': {'required': False},
+            'first_name': {'required': False},
+            'last_name': {'required': False},
+        }
 
     def validate(self, data):
         if data['password'] != data['password2']:
@@ -108,8 +132,9 @@ class UserRegisterSerializer(serializers.ModelSerializer):
     
     def create(self, validated_data):
         validated_data.pop('password2')
+        # Set username to nic because default UserManager expects 'username' argument
+        validated_data['username'] = validated_data.get('nic')
         user = User.objects.create_user(**validated_data)
-        Token.objects.create(user=user)
         return user
 
 class BorrowSerializer(serializers.Serializer):
