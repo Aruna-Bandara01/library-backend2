@@ -54,12 +54,7 @@ class BookSerializer(serializers.ModelSerializer):
         }
     
     def get_days_since_published(self, obj):
-        """
-        Custom method to calculate days since published
-        Args:
-            obj: Book instance
-        Returns: String indicating years since published
-        """
+      
         from datetime import datetime
         if obj.published_year:
             current_year = datetime.now().year
@@ -68,25 +63,13 @@ class BookSerializer(serializers.ModelSerializer):
         return "Not specified"
     
     def validate_price(self, value):
-        """
-        Custom validation for price field
-        Args:
-            value: Price value to validate
-        Returns: Validated price
-        Raises: ValidationError if price is too high
-        """
+      
         if value > 1000:
             raise serializers.ValidationError("Price seems too high. Please verify.")
         return value
     
     def validate(self, data):
-        """
-        Object-level validation
-        Args:
-            data: Dictionary of all field values
-        Returns: Validated data
-        Raises: ValidationError if title and author are too similar
-        """
+       
        
         if 'title' in data and 'author' in data:
             if data['title'].lower() == data['author'].lower():

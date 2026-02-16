@@ -22,22 +22,16 @@ def send_socket_notification(message):
     )
 
 class BookListCreateAPIView(APIView):
-    """
-    Class-based view for listing and creating books
-    """
+   
     
     def get(self, request):
-        """
-        Handle GET request to list all books
-        """
+      
         books = Book.objects.all()
         serializer = BookSerializer(books, many=True)
         return Response(serializer.data)
     
     def post(self, request):
-        """
-        Handle POST request to create a new book
-        """
+     
         serializer = BookSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save()
@@ -46,29 +40,21 @@ class BookListCreateAPIView(APIView):
 
 
 class BookDetailAPIView(APIView):
-    """
-    Class-based view for retrieving, updating and deleting a single book
-    """
+   
     
     def get_object(self, pk):
-        """
-        Helper method to get book or return 404
-        """
+       
         from django.shortcuts import get_object_or_404
         return get_object_or_404(Book, pk=pk)
     
     def get(self, request, pk):
-        """
-        Handle GET request for single book
-        """
+       
         book = self.get_object(pk)
         serializer = BookSerializer(book)
         return Response(serializer.data)
     
     def put(self, request, pk):
-        """
-        Handle PUT request to update book
-        """
+      
         book = self.get_object(pk)
         serializer = BookSerializer(book, data=request.data)
         if serializer.is_valid():
@@ -77,9 +63,7 @@ class BookDetailAPIView(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     
     def delete(self, request, pk):
-        """
-        Handle DELETE request to remove book
-        """
+      
         book = self.get_object(pk)
         book.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -112,10 +96,10 @@ class RegisterView(generics.CreateAPIView):
 
 
 class CustomTokenObtainPairView(TokenObtainPairView):
-    """
-    Custom Token Obtain Pair View
-    Returns user details along with tokens
-    """
+    
+   
+    
+   
     serializer_class = CustomTokenObtainPairSerializer
 
 class LoginView(APIView):
